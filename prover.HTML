@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NewTok</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--pink:#FF0050;--cyan:#25F4EE;--bg:#000;--surface:#121212;--surface2:#1c1c1c;--text:#fff;--muted:#888;--border:#222;--gold:gold}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font-family:inherit;color:var(--text)}
+@keyframes slideUp{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.auth{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 24px;max-width:480px;margin:0 auto;width:100%}
+.auth h1{font-size:32px;text-align:center;margin-bottom:8px}.auth h1 span{color:var(--cyan)}
+.auth .sub{text-align:center;color:var(--muted);margin-bottom:32px}
+.auth .tabs{display:flex;margin-bottom:24px;background:var(--surface);border-radius:8px;padding:4px}
+.auth .tabs button{flex:1;padding:10px;border-radius:6px;color:var(--muted);font-weight:600}
+.auth .tabs button.on{background:var(--pink);color:#fff}
+.auth input{width:100%;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;font-size:15px}
+.auth input:focus{outline:none;border-color:var(--pink)}
+.auth .submit{width:100%;padding:14px;background:var(--pink);color:#fff;border-radius:8px;font-weight:700;font-size:15px;margin-top:8px}
+.auth .submit:disabled{opacity:.5}
+.auth .error{color:var(--pink);text-align:center;margin-top:12px;font-size:14px;min-height:20px}
+.auth .hint{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+.header .logo{font-weight:800;font-size:20px}.header .logo span{color:var(--cyan)}
+.header .right{display:flex;gap:12px;align-items:center}.header .right button{font-size:20px;position:relative}
+.header .right .badge-dot{position:absolute;top:-2px;right:-4px;background:var(--pink);color:#fff;font-size:10px;font-weight:700;border-radius:10px;padding:1px 5px;min-width:16px;text-align:center}
+#main{flex:1;overflow:hidden;position:relative}
+.nav{display:flex;border-top:1px solid var(--border);padding:8px 0;background:var(--bg)}
+.nav button{flex:1;padding:4px;opacity:.6;display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav button span:last-child{font-size:10px;font-weight:600}
+.nav button.on{opacity:1}.nav button.upload{color:var(--pink)}
+.feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory}
+.feed::-webkit-scrollbar{display:none}
+.video-card{height:100%;position:relative;scroll-snap-align:start;scroll-snap-stop:always}
+.video-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.video-card .overlay{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(transparent 55%,rgba(0,0,0,.75));padding:20px 16px}
+.video-card .left-info{color:#fff;max-width:70%}
+.video-card .author{font-weight:700;margin-bottom:8px;font-size:16px;cursor:pointer}
+.video-card .author .badge{color:var(--cyan);margin-left:4px}
+.video-card .featured-badge{display:inline-block;background:var(--gold);color:#000;font-size:11px;font-weight:800;padding:2px 8px;border-radius:4px;margin-bottom:8px}
+.video-card .caption{font-size:14px;margin-bottom:8px;line-height:1.4}
+.video-card .sound{font-size:12px;color:rgba(255,255,255,.8)}
+.video-card .right-actions{position:absolute;right:12px;bottom:24px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.video-card .act{display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff}
+.video-card .act .icon{font-size:32px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.video-card .act .count{font-size:11px;font-weight:600}
+.video-card .act.liked .icon{filter:drop-shadow(0 0 8px var(--pink))}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--muted);gap:12px;padding:40px;text-align:center}
+.empty .big{font-size:48px}
+.empty .btn{padding:12px 24px;background:var(--pink);color:#fff;border-radius:8px;font-weight:600;margin-top:12px}
+.upload{height:100%;display:flex;flex-direction:column;padding:16px;gap:16px;overflow-y:auto}
+.upload h2{font-size:20px}
+.upload .picker{border:2px dashed var(--border);border-radius:12px;padding:40px 20px;text-align:center;color:var(--muted);cursor:pointer}
+.upload .picker:hover{border-color:var(--pink)}
+.upload .picker input{display:none}
+.upload .picker .big{font-size:48px;margin-bottom:12px}
+.upload video{width:100%;max-height:300px;border-radius:12px;background:#000}
+.upload textarea{width:100%;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:8px;resize:vertical;min-height:80px;font-size:15px}
+.upload .publish{padding:14px;background:var(--pink);color:#fff;border-radius:8px;font-weight:700;font-size:15px}
+.upload .publish:disabled{opacity:.5;cursor:not-allowed}
+.upload .info{color:var(--muted);font-size:12px}
+.upload .disabled-note{padding:12px;background:rgba(255,0,80,.1);border:1px solid var(--pink);border-radius:8px;color:var(--pink);font-size:14px}
+.progress{height:6px;background:var(--surface);border-radius:3px;overflow:hidden}
+.progress>div{height:100%;background:var(--pink);width:0;transition:width .2s}
+.inbox{height:100%;overflow-y:auto}
+.inbox .tabs{display:flex;padding:12px;gap:8px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:10;overflow-x:auto}
+.inbox .tabs button{padding:8px 14px;background:var(--surface);border-radius:20px;color:var(--muted);font-size:13px;font-weight:600;white-space:nowrap}
+.inbox .tabs button.on{background:var(--pink);color:#fff}
+.inbox .list{padding:12px;display:flex;flex-direction:column;gap:8px}
+.inbox .item{display:flex;gap:12px;padding:12px;background:var(--surface);border-radius:8px;cursor:pointer}
+.inbox .item.unread{border-left:3px solid var(--pink)}
+.inbox .item .avatar{width:40px;height:40px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:18px}
+.inbox .item .body{flex:1;min-width:0}
+.inbox .item .title{font-weight:600;margin-bottom:2px;font-size:14px}
+.inbox .item .text{color:var(--muted);font-size:13px}
+.inbox .item .time{color:var(--muted);font-size:11px;margin-top:4px}
+.profile{height:100%;overflow-y:auto;padding:16px}
+.profile .head{display:flex;flex-direction:column;align-items:center;padding:24px 0}
+.profile .avatar{width:96px;height:96px;border-radius:50%;background:linear-gradient(135deg,var(--pink),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;margin-bottom:12px;overflow:hidden}
+.profile .avatar img{width:100%;height:100%;object-fit:cover}
+.profile .name{font-size:22px;font-weight:700;display:flex;align-items:center;gap:6px;text-align:center}
+.profile .name .badge{color:var(--cyan);font-size:18px}
+.profile .uname{color:var(--muted);font-size:14px;margin-top:4px}
+.profile .bio{text-align:center;margin-top:12px;color:#ccc;max-width:400px}
+.profile .stats{display:flex;gap:24px;margin-top:20px}
+.profile .stats .stat{display:flex;flex-direction:column;align-items:center;gap:2px}
+.profile .stats .num{font-weight:700;font-size:18px}
+.profile .stats .lbl{color:var(--muted);font-size:11px}
+.profile .actions{display:flex;gap:8px;margin-top:24px;width:100%;max-width:500px;flex-wrap:wrap}
+.profile .actions button{flex:1;min-width:80px;padding:12px;border-radius:8px;font-weight:600}
+.profile .actions .primary{background:var(--pink);color:#fff}
+.profile .actions .secondary{background:var(--surface);color:#fff}
+.profile .actions .danger{background:transparent;border:1px solid var(--pink);color:var(--pink)}
+.profile .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:24px}
+.profile .grid .thumb{aspect-ratio:9/16;background:var(--surface);border-radius:4px;overflow:hidden;position:relative;cursor:pointer}
+.profile .grid .thumb video{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.profile .grid .thumb .views{position:absolute;bottom:4px;left:6px;color:#fff;font-size:12px;font-weight:600;text-shadow:0 1px 2px #000}
+.profile .grid .thumb .featured-star{position:absolute;top:4px;right:4px;background:var(--gold);color:#000;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px}
+.admin{height:100%;overflow-y:auto;padding:16px}
+.admin h2{margin-bottom:16px;font-size:20px}
+.admin .stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.admin .stat-card{background:var(--surface);padding:12px;border-radius:8px}
+.admin .stat-card .num{font-size:22px;font-weight:800}
+.admin .stat-card .lbl{color:var(--muted);font-size:11px;margin-top:2px}
+.admin .stat-card.alert .num{color:var(--pink)}
+.admin .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.admin .tabs button{padding:8px 14px;background:var(--surface);border-radius:20px;color:var(--muted);font-size:13px;font-weight:600}
+.admin .tabs button.on{background:var(--pink);color:#fff}
+.admin .sub-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.admin .sub-tabs button{padding:6px 12px;background:var(--surface2);border-radius:16px;color:var(--muted);font-size:12px}
+.admin .sub-tabs button.on{background:var(--pink);color:#fff}
+.admin .search-box{width:100%;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:12px;font-size:14px}
+.admin .list{display:flex;flex-direction:column;gap:8px}
+.admin .row{background:var(--surface);padding:12px;border-radius:8px;display:flex;flex-direction:column;gap:8px}
+.admin .row .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.admin .row .who{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin .row .who .uname-sm{color:var(--muted);font-weight:400;font-size:12px;margin-left:6px}
+.admin .row .tag{font-size:10px;padding:2px 6px;border-radius:4px;font-weight:700}
+.admin .row .tag.verified{background:var(--cyan);color:#000}
+.admin .row .tag.admin{background:var(--gold);color:#000}
+.admin .row .tag.blocked{background:var(--pink);color:#fff}
+.admin .row .tag.temp{background:#f80;color:#000}
+.admin .row .tag.featured{background:var(--gold);color:#000}
+.admin .row .tag.warn{background:#f80;color:#fff}
+.admin .row .actions{display:flex;gap:6px;flex-wrap:wrap}
+.admin .row .actions button{padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:12px}
+.admin .row .actions button.danger{background:var(--pink);border-color:var(--pink);color:#fff}
+.admin .row .actions button.good{background:var(--cyan);border-color:var(--cyan);color:#000}
+.admin .row .actions button.gold{background:var(--gold);border-color:var(--gold);color:#000}
+.admin .row .actions button.active{background:var(--pink);border-color:var(--pink);color:#fff}
+.admin .row .actions button.active.gold{background:var(--gold);border-color:var(--gold);color:#000}
+.admin .row .actions button.active.cyan{background:var(--cyan);border-color:var(--cyan);color:#000}
+.admin .row .actions button:disabled{opacity:.35;cursor:not-allowed}
+.admin .log{font-size:12px;color:var(--muted);padding:8px 12px;background:var(--surface);border-radius:8px}
+.admin .log b{color:#fff}
+.admin .broadcast{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.admin .broadcast input{padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.admin .broadcast button{padding:12px;background:var(--pink);color:#fff;border-radius:8px;font-weight:600}
+.admin .settings{display:flex;flex-direction:column;gap:12px}
+.admin .settings .setting{background:var(--surface);padding:14px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.admin .settings .setting .label{font-weight:600}
+.admin .settings .setting .desc{color:var(--muted);font-size:12px;margin-top:2px}
+.admin .settings .setting input[type=text]{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;width:200px;color:#fff}
+.admin .settings .toggle{width:52px;height:28px;background:var(--border);border-radius:14px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.admin .settings .toggle.on{background:var(--pink)}
+.admin .settings .toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:left .2s}
+.admin .settings .toggle.on::after{left:27px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.modal-bg.center{align-items:center}
+.modal{background:var(--surface);width:100%;max-width:600px;max-height:80vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column}
+.modal-bg.center .modal{border-radius:16px;max-width:420px}
+.modal .head{padding:16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal .head h3{font-size:16px}
+.modal .head button{font-size:24px;color:var(--muted)}
+.modal .list{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.modal .item{display:flex;gap:12px}
+.modal .item .avatar{width:36px;height:36px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;font-size:14px}
+.modal .item .body{flex:1;min-width:0}
+.modal .item .name{font-weight:600;font-size:13px}
+.modal .item .text{font-size:14px;margin-top:2px;word-wrap:break-word}
+.modal .item .time{color:var(--muted);font-size:11px;margin-top:4px}
+.modal .item .actions{display:flex;gap:8px;margin-top:4px}
+.modal .item .actions button{color:var(--muted);font-size:11px;padding:2px 0}
+.modal .item .replies{margin-left:24px;margin-top:12px;display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--border);padding-left:12px}
+.modal .item .reply-input{display:flex;gap:6px;margin-top:8px}
+.modal .item .reply-input input{flex:1;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:16px;font-size:13px}
+.modal .item .reply-input button{padding:8px 14px;background:var(--pink);border-radius:16px;color:#fff;font-size:12px;font-weight:600}
+.modal .input-row{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px}
+.modal .input-row input{flex:1;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:20px}
+.modal .input-row button{padding:10px 20px;background:var(--pink);border-radius:20px;color:#fff;font-weight:600}
+.modal select{width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:14px;margin-bottom:12px;color:#fff}
+.modal textarea{width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;resize:vertical;min-height:80px;font-size:14px;margin-bottom:12px;color:#fff}
+.modal .inp{width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;font-size:14px;margin-bottom:12px;color:#fff}
+.modal .reason-label{font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+.modal .btn-primary{width:100%;padding:12px;background:var(--pink);color:#fff;border-radius:8px;font-weight:700}
+.modal .btn-secondary{width:100%;padding:12px;background:var(--surface2);color:#fff;border-radius:8px;font-weight:600;margin-top:8px}
+.search{height:100%;overflow-y:auto;padding:16px}
+.search input{width:100%;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:24px;font-size:15px;margin-bottom:16px}
+.search .section{margin-bottom:20px}
+.search .section h3{margin-bottom:12px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.search .user-row{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);border-radius:8px;margin-bottom:8px;cursor:pointer}
+.search .user-row .avatar{width:40px;height:40px;border-radius:50%;background:var(--pink);display:flex;align-items:center;justify-content:center;font-weight:700;overflow:hidden}
+.search .user-row .avatar img{width:100%;height:100%;object-fit:cover}
+.search .user-row .info{flex:1}
+.search .user-row .info .name{font-weight:600}
+.search .user-row .info .sub{font-size:12px;color:var(--muted)}
+.search .hashtag{display:inline-block;padding:6px 12px;background:var(--surface);border-radius:16px;margin:4px 4px 4px 0;font-size:13px;cursor:pointer}
+.blocked{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;gap:16px}
+.blocked .big{font-size:64px}.blocked h2{color:var(--pink)}
+.maintenance{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;gap:16px}
+.maintenance .big{font-size:64px}.maintenance h2{color:var(--pink)}
+.maint-banner{background:#f80;color:#000;padding:8px 16px;text-align:center;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+<script>
+/* ============ FIREBASE ============ */
+const firebaseConfig = {
+  apiKey: "AIzaSyC7m0zoI3Eh6OzaAyYv1yrFW_YiF2AhIoo",
+  authDomain: "newtok-ea1d5.firebaseapp.com",
+  projectId: "newtok-ea1d5",
+  storageBucket: "newtok-ea1d5.firebasestorage.app",
+  messagingSenderId: "445395115750",
+  appId: "1:445395115750:web:0df76fe2db80f0dba0a527"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+const storage = firebase.storage();
+const inc = firebase.firestore.FieldValue.increment;
+
+/* ============ USERNAME<->EMAIL ============ */
+// Firebase Auth требует email — генерируем его из username.
+const USERNAME_DOMAIN = '@newtok.app';
+const FORCED_ADMIN_USERNAME = 'zloi_makaron';
+const usernameToEmail = u => u.toLowerCase().replace(/[^a-z0-9_]/g, '') + USERNAME_DOMAIN;
+
+/* ============ UTILS ============ */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const fmt = n => { n = Number(n)||0; if (n>=1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M'; if (n>=1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'')+'K'; return n.toString(); };
+const timeAgo = ts => { const d = Date.now()-ts; if (d<60000) return 'только что'; if (d<3600000) return Math.floor(d/60000)+' мин'; if (d<86400000) return Math.floor(d/3600000)+' ч'; if (d<604800000) return Math.floor(d/86400000)+' д'; return new Date(ts).toLocaleDateString('ru-RU'); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg) { const el = document.createElement('div'); el.textContent = msg;
+  el.style.cssText = 'position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--pink);color:#fff;padding:10px 20px;border-radius:24px;font-size:14px;font-weight:600;z-index:1000;animation:slideUp .3s;max-width:80%;text-align:center;';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 2500); }
+
+/* ============ VIDEO BLOB CACHE ============ */
+const videoBlobCache = new Map();
+const videoFetching = new Set();
+async function prefetchVideo(videoId, remoteUrl) {
+  if (videoBlobCache.has(videoId) || videoFetching.has(videoId)) return;
+  videoFetching.add(videoId);
+  try {
+    const r = await fetch(remoteUrl, { mode: 'cors', cache: 'force-cache' });
+    if (!r.ok) throw new Error('fetch ' + r.status);
+    const blob = await r.blob();
+    videoBlobCache.set(videoId, URL.createObjectURL(blob));
+  } catch (e) {}
+  finally { videoFetching.delete(videoId); }
+}
+const videoSrc = (id, url) => videoBlobCache.get(id) || url;
+
+/* ============ STATE ============ */
+const state = {
+  view: 'feed', authTab: 'login',
+  currentUserId: null,
+  users: [], videos: [], likes: [], follows: [], bookmarks: [],
+  notifications: [], reports: [], adminLogs: [], settings: null,
+  loading: true,
+  viewingUserId: null,
+  inboxTab: 'all', adminTab: 'users', reportFilter: 'open',
+  adminUserSearch: '',
+  uploadFile: null, uploadFileUrl: null, uploadDuration: 0,
+  viewedThisSession: new Set()
+};
+const listeners = [];
+function detachAll() { listeners.forEach(u => { try { u(); } catch {} }); listeners.length = 0; }
+
+const currentUser = () => state.users.find(u => u.id === state.currentUserId) || null;
+const userById = id => state.users.find(u => u.id === id) || null;
+const videoById = id => state.videos.find(v => v.id === id) || null;
+const isLiked = (vid,u) => state.likes.some(l => l.uid===u && l.vid===vid);
+const isBookmarked = (vid,u) => state.bookmarks.some(b => b.uid===u && b.vid===vid);
+const isFollowing = (f,t) => state.follows.some(x => x.from===f && x.to===t);
+const isBlocked = u => u && (u.blocked === true || (u.blockedUntil && u.blockedUntil > Date.now()));
+const displayOf = u => u?.displayName || u?.username || '?';
+
+/* ============ LISTENERS ============ */
+function attachListeners() {
+  detachAll();
+  listeners.push(db.collection('settings').doc('general').onSnapshot(s => { state.settings = s.exists ? s.data() : { uploadsEnabled: true, maintenanceMode: false, maintenanceMessage: '', maxVideoDuration: 60 }; }));
+  listeners.push(db.collection('users').onSnapshot(s => { state.users = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }));
+  listeners.push(db.collection('videos').orderBy('createdAt', 'desc').limit(200).onSnapshot(s => { state.videos = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }));
+  listeners.push(db.collection('likes').onSnapshot(s => { state.likes = s.docs.map(d => d.data()); }));
+  listeners.push(db.collection('follows').onSnapshot(s => { state.follows = s.docs.map(d => d.data()); }));
+  listeners.push(db.collection('bookmarks').onSnapshot(s => { state.bookmarks = s.docs.map(d => d.data()); }));
+  if (state.currentUserId) {
+    listeners.push(db.collection('users').doc(state.currentUserId).collection('notifications')
+      .orderBy('createdAt', 'desc').limit(100)
+      .onSnapshot(s => { state.notifications = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }));
+  }
+  listeners.push(db.collection('reports').orderBy('createdAt', 'desc').limit(200)
+    .onSnapshot(s => { state.reports = s.docs.map(d => ({ id: d.id, ...d.data() })); }, () => {}));
+  listeners.push(db.collection('adminLogs').orderBy('createdAt', 'desc').limit(100)
+    .onSnapshot(s => { state.adminLogs = s.docs.map(d => ({ id: d.id, ...d.data() })); }, () => {}));
+}
+async function addNotification(toUid, type, fromUid, videoId, text) {
+  if (!toUid || toUid === fromUid) return;
+  const from = userById(fromUid);
+  await db.collection('users').doc(toUid).collection('notifications').add({
+    type, fromUid, fromUsername: from?.username || '', videoId, text, read: false, createdAt: Date.now()
+  });
+}
+async function adminLog(action, targetId, details = '') {
+  await db.collection('adminLogs').add({ action, targetId, adminId: state.currentUserId, details, createdAt: Date.now() });
+}
+
+/* ============ RENDER ============ */
+function render() {
+  const app = $('#app');
+  if (state.loading) { app.innerHTML = '<div class="empty"><div class="big">⏳</div><div>Загрузка...</div></div>'; return; }
+  if (!state.currentUserId) return renderAuth();
+  const user = currentUser();
+  if (!user) return;
+  if (isBlocked(user)) return renderBlocked();
+  if (state.settings?.maintenanceMode && !user.isAdmin) return renderMaintenance();
+
+  let content = '';
+  if (state.view === 'feed') content = renderFeed();
+  else if (state.view === 'upload') content = renderUpload();
+  else if (state.view === 'inbox') content = renderInbox();
+  else if (state.view === 'profile') content = renderProfile();
+  else if (state.view === 'search') content = renderSearch();
+  else if (state.view === 'admin') content = renderAdmin();
+
+  const unreadReports = user.isAdmin ? state.reports.filter(r => r.status === 'open').length : 0;
+  app.innerHTML =
+    (state.settings?.maintenanceMode ? '<div class="maint-banner">⚠️ Режим обслуживания</div>' : '') +
+    (state.view === 'feed' ? '' : renderHeader(unreadReports)) +
+    `<main id="main">${content}</main>` + renderNav();
+  bindViewEvents();
+  if (state.view === 'feed') setupFeed();
+}
+
+/* ============ AUTH ============ */
+function renderAuth() {
+  const isLogin = state.authTab === 'login';
+  $('#app').innerHTML = `<div class="auth">
+    <h1>New<span>Tok</span></h1><p class="sub">Делитесь моментами</p>
+    <div class="tabs">
+      <button class="${isLogin?'on':''}" data-auth-tab="login">Вход</button>
+      <button class="${!isLogin?'on':''}" data-auth-tab="register">Регистрация</button>
+    </div>
+    <input id="auth-username" type="text" placeholder="Username (a-z, 0-9, _)" autocapitalize="none" autocomplete="username">
+    <input id="auth-pass" type="password" placeholder="Пароль" autocomplete="${isLogin?'current-password':'new-password'}">
+    ${!isLogin ? '<p class="hint" style="text-align:left;margin:-4px 0 12px 4px">3–20 символов. Только латиница, цифры и _</p>' : ''}
+    <button class="submit" id="auth-submit">${isLogin ? 'Войти' : 'Создать аккаунт'}</button>
+    <p class="error" id="auth-err"></p>
+  </div>`;
+  $$('[data-auth-tab]').forEach(b => b.onclick = () => { state.authTab = b.dataset.authTab; renderAuth(); });
+  $('#auth-submit').onclick = () => isLogin ? doLogin() : doRegister();
+  $$('#app input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('#auth-submit').click(); }));
+  setTimeout(() => $('#auth-username')?.focus(), 50);
+}
+
+async function doLogin() {
+  const username = $('#auth-username').value.trim();
+  const password = $('#auth-pass').value;
+  const err = $('#auth-err'), btn = $('#auth-submit');
+  if (!username || !password) return err.textContent = 'Заполните все поля';
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return err.textContent = 'Некорректный username';
+  err.textContent = ''; btn.disabled = true; btn.textContent = 'Вход...';
+  try {
+    const cred = await auth.signInWithEmailAndPassword(usernameToEmail(username), password);
+    // Авто-повышение Zloi_makaron если забыли флаг
+    const doc = await db.collection('users').doc(cred.user.uid).get();
+    if (doc.exists) {
+      const data = doc.data();
+      if ((data.username || '').toLowerCase() === FORCED_ADMIN_USERNAME && !data.isAdmin) {
+        await db.collection('users').doc(cred.user.uid).update({ isAdmin: true });
+        toast('Вам выданы права админа');
+      }
+    }
+  } catch (e) {
+    const map = {
+      'auth/invalid-credential': 'Неверный username или пароль',
+      'auth/user-not-found': 'Пользователь не найден',
+      'auth/wrong-password': 'Неверный пароль',
+      'auth/invalid-email': 'Некорректный username',
+      'auth/too-many-requests': 'Слишком много попыток. Подождите.'
+    };
+    err.textContent = map[e.code] || e.message;
+    btn.disabled = false; btn.textContent = 'Войти';
+  }
+}
+
+async function doRegister() {
+  const username = $('#auth-username').value.trim();
+  const password = $('#auth-pass').value;
+  const err = $('#auth-err'), btn = $('#auth-submit');
+  err.textContent = '';
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return err.textContent = 'Username: 3–20 символов (a-z, A-Z, 0-9, _)';
+  if (password.length < 6) return err.textContent = 'Пароль минимум 6 символов';
+  btn.disabled = true; btn.textContent = 'Создание...';
+  try {
+    const lower = username.toLowerCase();
+    // проверка уникальности (case-insensitive)
+    const existing = await db.collection('users').where('usernameLower', '==', lower).get();
+    if (!existing.empty) throw { code: 'custom', message: 'Этот username уже занят' };
+    const cred = await auth.createUserWithEmailAndPassword(usernameToEmail(username), password);
+    const uid = cred.user.uid;
+    const allUsers = await db.collection('users').limit(1).get();
+    const isFirst = allUsers.empty;
+    const isForcedAdmin = lower === FORCED_ADMIN_USERNAME;
+    const isAdmin = isFirst || isForcedAdmin;
+    await db.collection('users').doc(uid).set({
+      username, usernameLower: lower,
+      displayName: username, bio: '', avatarUrl: '',
+      verified: false, blocked: false, blockedUntil: null, isAdmin, banReason: '',
+      followers: 0, following: 0, likes: 0, warnings: 0, createdAt: Date.now()
+    });
+    if (isAdmin) toast(isForcedAdmin ? '👑 Добро пожаловать, админ!' : '👑 Вы первый — вам выданы права админа');
+  } catch (e) {
+    const map = {
+      'auth/email-already-in-use': 'Этот username уже занят',
+      'auth/invalid-email': 'Некорректный username',
+      'auth/weak-password': 'Пароль слишком слабый'
+    };
+    err.textContent = map[e.code] || e.message || 'Ошибка регистрации';
+    btn.disabled = false; btn.textContent = 'Создать аккаунт';
+    try { await auth.signOut(); } catch {}
+  }
+}
+
+function renderBlocked() {
+  const u = currentUser();
+  const until = u.blockedUntil && u.blockedUntil > Date.now() ? `<p>До: ${new Date(u.blockedUntil).toLocaleString('ru-RU')}</p>` : '';
+  $('#app').innerHTML = `<div class="blocked"><div class="big">🚫</div><h2>Аккаунт заблокирован</h2>
+    <p>Причина: ${esc(u.banReason || 'нарушение правил')}</p>${until}
+    <button style="padding:12px 24px;background:var(--pink);color:#fff;border-radius:8px;font-weight:600;margin-top:16px" onclick="logout()">Выйти</button></div>`;
+}
+function renderMaintenance() {
+  $('#app').innerHTML = `<div class="maintenance"><div class="big">🛠</div><h2>Технические работы</h2>
+    <p>${esc(state.settings?.maintenanceMessage || 'Скоро вернёмся')}</p>
+    <button style="padding:12px 24px;background:var(--surface);color:#fff;border-radius:8px;font-weight:600;margin-top:16px" onclick="logout()">Выйти</button></div>`;
+}
+window.logout = async () => { await auth.signOut(); };
+window.navigate = v => { state.view = v; if (v === 'profile') state.viewingUserId = state.currentUserId; render(); };
+
+function renderHeader(unreadReports = 0) {
+  const u = currentUser();
+  return `<div class="header"><div class="logo">New<span>Tok</span></div>
+    <div class="right">${u?.isAdmin ? `<button title="Админ" onclick="navigate('admin')">⚙️${unreadReports ? `<span class="badge-dot">${unreadReports}</span>` : ''}</button>` : ''}</div></div>`;
+}
+function renderNav() {
+  const v = state.view;
+  return `<div class="nav">
+    <button class="${v==='feed'?'on':''}" onclick="navigate('feed')"><span style="font-size:22px">🏠</span><span>Главная</span></button>
+    <button class="${v==='search'?'on':''}" onclick="navigate('search')"><span style="font-size:22px">🔍</span><span>Поиск</span></button>
+    <button class="upload" onclick="navigate('upload')"><span style="font-size:26px">➕</span></button>
+    <button class="${v==='inbox'?'on':''}" onclick="navigate('inbox')"><span style="font-size:22px">📥</span><span>Входящие</span></button>
+    <button class="${v==='profile'?'on':''}" onclick="navigate('profile')"><span style="font-size:22px">👤</span><span>Профиль</span></button>
+  </div>`;
+}
+
+/* ============ FEED ============ */
+function renderFeed() {
+  const user = currentUser();
+  const videos = state.videos.filter(v => !v.hidden && !v.deleted)
+    .filter(v => { const a = userById(v.authorId); return a && !isBlocked(a); })
+    .sort((a,b) => (b.featured?1:0) - (a.featured?1:0) || b.createdAt - a.createdAt);
+  if (!videos.length) return `<div class="empty"><div class="big">🎬</div><div>Пока нет видео</div><button class="btn" onclick="navigate('upload')">Загрузить</button></div>`;
+  return `<div class="feed">${videos.map(v => renderVideoCard(v, user.id)).join('')}</div>`;
+}
+function renderVideoCard(v, uid) {
+  const author = userById(v.authorId);
+  const liked = isLiked(v.id, uid), bookmarked = isBookmarked(v.id, uid), following = isFollowing(uid, v.authorId), isMe = v.authorId === uid;
+  return `<div class="video-card" data-vid="${v.id}">
+    <video src="${esc(videoSrc(v.id, v.videoUrl))}" data-vid="${v.id}" loop playsinline muted preload="metadata"></video>
+    <div class="overlay">
+      <div class="left-info">
+        ${v.featured ? '<div class="featured-badge">⭐ Рекомендуем</div>' : ''}
+        <div class="author" data-author="${v.authorId}">@${esc(v.authorUsername)} ${author?.verified ? '<span class="badge">✓</span>' : ''}</div>
+        <div class="caption">${esc(v.caption)}</div>
+        <div class="sound">🎵 ${esc(v.soundName || 'Оригинальный звук')} · ${fmt(v.viewsCount)} просм.</div>
+      </div>
+      <div class="right-actions">
+        ${!isMe ? `<button class="act" data-action="follow" data-uid="${v.authorId}"><span class="icon">${following?'✅':'➕'}</span><span class="count">${following?'Вы':'Подписаться'}</span></button>` : ''}
+        <button class="act ${liked?'liked':''}" data-action="like" data-vid="${v.id}"><span class="icon">${liked?'❤️':'🤍'}</span><span class="count">${fmt(v.likesCount)}</span></button>
+        <button class="act" data-action="comment" data-vid="${v.id}"><span class="icon">💬</span><span class="count">${fmt(v.commentsCount)}</span></button>
+        <button class="act ${bookmarked?'saved':''}" data-action="bookmark" data-vid="${v.id}"><span class="icon">${bookmarked?'📌':'🔖'}</span><span class="count">${fmt(v.bookmarksCount)}</span></button>
+        <button class="act" data-action="share" data-vid="${v.id}"><span class="icon">↗️</span><span class="count">${fmt(v.sharesCount)}</span></button>
+        ${!isMe ? `<button class="act" data-action="report-video" data-vid="${v.id}"><span class="icon" style="font-size:22px">⚑</span><span class="count">Жалоба</span></button>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+function setupFeed() {
+  const feed = $('.feed'); if (!feed) return;
+  state.videos.forEach(v => {
+    if (!state.viewedThisSession.has(v.id) && !v.hidden && !v.deleted) {
+      state.viewedThisSession.add(v.id);
+      db.collection('videos').doc(v.id).update({ viewsCount: inc(1) }).catch(() => {});
+    }
+  });
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      const vid = e.target.querySelector('video'); if (!vid) return;
+      if (e.isIntersecting && e.intersectionRatio > 0.6) {
+        const vId = vid.dataset.vid; const video = videoById(vId);
+        if (video) {
+          const cached = videoBlobCache.get(vId);
+          if (cached && vid.src !== cached) vid.src = cached;
+          if (!cached) prefetchVideo(vId, video.videoUrl);
+        }
+        vid.muted = false;
+        vid.play().catch(() => { vid.muted = true; vid.play().catch(() => {}); });
+      } else vid.pause();
+    });
+  }, { threshold: [0, 0.6, 1] });
+  $$('.video-card').forEach(c => io.observe(c));
+  feed.addEventListener('click', e => {
+    const author = e.target.closest('[data-author]');
+    if (author && !e.target.closest('[data-action]')) { state.viewingUserId = author.dataset.author; state.view = 'profile'; render(); return; }
+    const btn = e.target.closest('[data-action]'); if (!btn) return;
+    const a = btn.dataset.action;
+    if (a === 'like') toggleLike(btn.dataset.vid, btn);
+    else if (a === 'comment') openComments(btn.dataset.vid);
+    else if (a === 'bookmark') toggleBookmark(btn.dataset.vid, btn);
+    else if (a === 'share') doShare(btn.dataset.vid, btn);
+    else if (a === 'follow') toggleFollow(btn.dataset.uid, btn);
+    else if (a === 'report-video') openReport('video', btn.dataset.vid);
+  });
+}
+
+/* ============ ACTIONS ============ */
+async function toggleLike(vid, btn) {
+  const user = currentUser(); const video = videoById(vid); if (!video) return;
+  const docRef = db.collection('likes').doc(`${user.id}_${vid}`);
+  const snap = await docRef.get();
+  const was = snap.exists;
+  const batch = db.batch();
+  if (was) {
+    batch.delete(docRef);
+    batch.update(db.collection('videos').doc(vid), { likesCount: inc(-1) });
+    batch.update(db.collection('users').doc(video.authorId), { likes: inc(-1) });
+  } else {
+    batch.set(docRef, { uid: user.id, vid });
+    batch.update(db.collection('videos').doc(vid), { likesCount: inc(1) });
+    batch.update(db.collection('users').doc(video.authorId), { likes: inc(1) });
+  }
+  await batch.commit();
+  if (!was) addNotification(video.authorId, 'like', user.id, vid, 'лайкнул(а) ваше видео');
+}
+async function toggleBookmark(vid, btn) {
+  const user = currentUser(); const video = videoById(vid); if (!video) return;
+  const docRef = db.collection('bookmarks').doc(`${user.id}_${vid}`);
+  const snap = await docRef.get();
+  const batch = db.batch();
+  if (snap.exists) { batch.delete(docRef); batch.update(db.collection('videos').doc(vid), { bookmarksCount: inc(-1) }); }
+  else { batch.set(docRef, { uid: user.id, vid }); batch.update(db.collection('videos').doc(vid), { bookmarksCount: inc(1) }); }
+  await batch.commit();
+}
+async function doShare(vid) {
+  const video = videoById(vid); if (!video) return;
+  db.collection('videos').doc(vid).update({ sharesCount: inc(1) }).catch(() => {});
+  try { if (navigator.share) await navigator.share({ title: 'NewTok', text: video.caption, url: location.href });
+    else { await navigator.clipboard.writeText(location.href); toast('Ссылка скопирована'); } } catch {}
+}
+async function toggleFollow(targetUid, btn) {
+  const user = currentUser(); if (targetUid === user.id) return;
+  const docRef = db.collection('follows').doc(`${user.id}_${targetUid}`);
+  const snap = await docRef.get();
+  const batch = db.batch();
+  if (snap.exists) {
+    batch.delete(docRef);
+    batch.update(db.collection('users').doc(user.id), { following: inc(-1) });
+    batch.update(db.collection('users').doc(targetUid), { followers: inc(-1) });
+  } else {
+    batch.set(docRef, { from: user.id, to: targetUid });
+    batch.update(db.collection('users').doc(user.id), { following: inc(1) });
+    batch.update(db.collection('users').doc(targetUid), { followers: inc(1) });
+  }
+  await batch.commit();
+  if (!snap.exists) addNotification(targetUid, 'follow', user.id, '', 'подписался(ась) на вас');
+}
+
+/* ============ COMMENTS ============ */
+async function openComments(vid) {
+  const video = videoById(vid); if (!video) return;
+  const user = currentUser();
+  const modal = document.createElement('div'); modal.className = 'modal-bg';
+  modal.innerHTML = `<div class="modal" onclick="event.stopPropagation()">
+    <div class="head"><h3>Комментарии</h3><button data-close>✕</button></div>
+    <div class="list" id="c-list"><div style="text-align:center;color:var(--muted);padding:20px">Загрузка...</div></div>
+    <div class="input-row"><input id="c-input" placeholder="Добавить комментарий..." maxlength="300"><button id="c-send">Отпр.</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+  const cList = $('#c-list', modal);
+  const replyState = { parentId: null };
+
+  const renderTree = snap => {
+    const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const top = all.filter(c => !c.parentId);
+    const children = {};
+    all.filter(c => c.parentId).forEach(c => { (children[c.parentId] = children[c.parentId] || []).push(c); });
+    if (top.length === 0) { cList.innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px 0"><div style="font-size:48px">💬</div><div>Пока нет комментариев</div></div>'; return; }
+    const renderComment = (c, isReply = false) => {
+      const a = userById(c.authorId);
+      const canDelete = user.isAdmin || c.authorId === user.id;
+      const replies = (children[c.id] || []).sort((x,y) => x.createdAt - y.createdAt);
+      return `<div class="item" data-cid="${c.id}">
+        <div class="avatar">${esc((a?.username||'?')[0].toUpperCase())}</div>
+        <div class="body">
+          <div class="name">@${esc(a?.username||'удалён')} ${a?.verified?'<span style="color:var(--cyan)">✓</span>':''} ${c.pinned?'<span style="color:var(--gold)">📌</span>':''}</div>
+          <div class="text">${esc(c.text)}</div>
+          <div class="time">${timeAgo(c.createdAt)}</div>
+          <div class="actions">
+            ${!isReply ? `<button data-reply="${c.id}">Ответить</button>` : ''}
+            ${canDelete ? `<button data-delete-comment="${c.id}" style="color:var(--pink)">Удалить</button>` : ''}
+            ${!isReply && (user.isAdmin || video.authorId === user.id) ? `<button data-pin-comment="${c.id}" data-pinned="${c.pinned?1:0}">${c.pinned?'Открепить':'Закрепить'}</button>` : ''}
+            ${c.authorId !== user.id ? `<button data-report-comment="${c.id}" style="color:var(--pink)">⚑</button>` : ''}
+          </div>
+          ${replyState.parentId === c.id ? `<div class="reply-input"><input class="reply-text" placeholder="Ответ..." maxlength="300"><button data-send-reply="${c.id}">→</button></div>` : ''}
+          ${replies.length > 0 ? `<div class="replies">${replies.map(r => renderComment(r, true)).join('')}</div>` : ''}
+        </div>
+      </div>`;
+    };
+    cList.innerHTML = top.sort((a,b) => (b.pinned?1:0) - (a.pinned?1:0) || b.createdAt - a.createdAt).map(c => renderComment(c)).join('');
+  };
+
+  const unsub = db.collection('comments').where('videoId','==',vid).orderBy('createdAt','desc').limit(200)
+    .onSnapshot(renderTree);
+  const closeFn = modal.remove.bind(modal);
+  modal.remove = () => { unsub(); closeFn(); };
+  modal.addEventListener('click', e => { if (e.target === modal || e.target.hasAttribute('data-close')) modal.remove(); });
+
+  const postComment = async (text, parentId = '') => {
+    if (!text) return;
+    const batch = db.batch();
+    const cRef = db.collection('comments').doc();
+    batch.set(cRef, { videoId: vid, authorId: user.id, text, parentId, pinned: false, createdAt: Date.now() });
+    batch.update(db.collection('videos').doc(vid), { commentsCount: inc(1) });
+    await batch.commit();
+    addNotification(video.authorId, parentId ? 'reply' : 'comment', user.id, vid, (parentId?'ответил(а) на комментарий: ':'прокомментировал(а): ') + text);
+    if (parentId) {
+      const parentDoc = await db.collection('comments').doc(parentId).get();
+      if (parentDoc.exists) {
+        const parentAuthor = parentDoc.data().authorId;
+        if (parentAuthor !== video.authorId) addNotification(parentAuthor, 'reply', user.id, vid, 'ответил(а) на ваш комментарий: ' + text);
+      }
+    }
+    replyState.parentId = null;
+  };
+  $('#c-send', modal).onclick = async () => {
+    const input = $('#c-input', modal); const text = input.value.trim();
+    if (!text) return; input.value = '';
+    await postComment(text);
+  };
+  $('#c-input', modal).addEventListener('keydown', e => { if (e.key === 'Enter') $('#c-send', modal).click(); });
+
+  cList.addEventListener('click', async e => {
+    const reply = e.target.closest('[data-reply]');
+    if (reply) { replyState.parentId = reply.dataset.reply; renderTree(await db.collection('comments').where('videoId','==',vid).orderBy('createdAt','desc').limit(200).get()); return; }
+    const sendReply = e.target.closest('[data-send-reply]');
+    if (sendReply) { const input = sendReply.parentElement.querySelector('.reply-text'); await postComment(input.value.trim(), sendReply.dataset.sendReply); return; }
+    const del = e.target.closest('[data-delete-comment]');
+    if (del) { if (!confirm('Удалить?')) return;
+      const cid = del.dataset.deleteComment;
+      const kids = await db.collection('comments').where('parentId','==',cid).get();
+      const cnt = kids.size + 1;
+      await db.collection('comments').doc(cid).delete();
+      for (const k of kids.docs) await k.ref.delete();
+      await db.collection('videos').doc(vid).update({ commentsCount: inc(-cnt) });
+      return;
+    }
+    const pin = e.target.closest('[data-pin-comment]');
+    if (pin) { await db.collection('comments').doc(pin.dataset.pinComment).update({ pinned: pin.dataset.pinned !== '1' }); return; }
+    const rep = e.target.closest('[data-report-comment]');
+    if (rep) openReport('comment', rep.dataset.reportComment);
+  });
+}
+
+/* ============ REPORT ============ */
+const REPORT_REASONS = {
+  video: [['spam','Спам / реклама'],['violence','Насилие'],['nudity','Порнография'],['copyright','Авторские права'],['harassment','Оскорбления'],['fake','Дезинформация'],['other','Другое']],
+  comment: [['spam','Спам'],['harassment','Оскорбления'],['hate','Ненависть'],['other','Другое']],
+  user: [['fake','Фейковый аккаунт'],['impersonation','Выдаёт за другого'],['spam','Спам'],['harassment','Оскорбления'],['other','Другое']]
+};
+async function openReport(targetType, targetId) {
+  const user = currentUser();
+  const existing = await db.collection('reports')
+    .where('targetType','==',targetType).where('targetId','==',targetId)
+    .where('reporterId','==',user.id).where('status','==','open').get();
+  if (!existing.empty) { toast('Вы уже пожаловались'); return; }
+  let targetOwner = '', targetPreview = '';
+  if (targetType === 'video') {
+    const v = videoById(targetId); if (!v) return;
+    targetOwner = v.authorId; targetPreview = '@'+v.authorUsername+': '+(v.caption||'').slice(0,80);
+  } else if (targetType === 'comment') {
+    const c = (await db.collection('comments').doc(targetId).get()).data();
+    if (!c) return; targetOwner = c.authorId;
+    const a = userById(c.authorId);
+    targetPreview = '@'+(a?.username||'?')+': '+c.text.slice(0,80);
+  } else if (targetType === 'user') {
+    const u = userById(targetId); if (!u) return;
+    targetOwner = u.id; targetPreview = '@'+u.username;
+  }
+  const reasons = REPORT_REASONS[targetType];
+  const modal = document.createElement('div'); modal.className = 'modal-bg center';
+  modal.innerHTML = `<div class="modal" onclick="event.stopPropagation()">
+    <div class="head"><h3>Пожаловаться</h3><button data-close>✕</button></div>
+    <div class="list" style="gap:0">
+      <div style="color:var(--muted);font-size:12px;margin-bottom:12px">${esc(targetPreview)}</div>
+      <div class="reason-label">Причина</div>
+      <select id="rep-reason">${reasons.map(([v,l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+      <div class="reason-label">Описание (опционально)</div>
+      <textarea id="rep-desc" placeholder="Подробности..." maxlength="500"></textarea>
+      <button class="btn-primary" id="rep-send">Отправить</button>
+      <button class="btn-secondary" data-close>Отмена</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal || e.target.hasAttribute('data-close')) modal.remove(); });
+  $('#rep-send', modal).onclick = async () => {
+    const reason = $('#rep-reason', modal).value;
+    const description = $('#rep-desc', modal).value.trim();
+    await db.collection('reports').add({
+      targetType, targetId, targetOwner, targetPreview, reason, description,
+      reporterId: user.id, reporterUsername: user.username,
+      status: 'open', createdAt: Date.now()
+    });
+    modal.remove(); toast('Жалоба отправлена');
+  };
+}
+
+/* ============ UPLOAD ============ */
+function renderUpload() {
+  const user = currentUser();
+  const uploadsEnabled = state.settings?.uploadsEnabled !== false || user.isAdmin;
+  const maxDur = state.settings?.maxVideoDuration || 60;
+  return `<div class="upload">
+    <h2>Новое видео</h2>
+    ${!uploadsEnabled ? '<div class="disabled-note">⚠️ Загрузка временно отключена</div>' : ''}
+    <div class="picker" ${!uploadsEnabled?'style="opacity:.5;pointer-events:none"':''} onclick="document.getElementById('file-input').click()">
+      <div class="big">📤</div><div>Выберите видео</div>
+      <div class="info" style="margin-top:8px">Максимум ${maxDur} секунд</div>
+      <input type="file" id="file-input" accept="video/*">
+    </div>
+    <div id="preview-area"></div>
+    <div id="duration-info" class="info"></div>
+    <textarea id="caption" placeholder="Описание и #хэштеги..." maxlength="500"></textarea>
+    <div class="progress" id="prog" style="display:none"><div></div></div>
+    <button class="publish" id="publish-btn" disabled>Опубликовать</button>
+  </div>`;
+}
+function bindUpload() {
+  const input = $('#file-input'), preview = $('#preview-area'), durInfo = $('#duration-info'), publishBtn = $('#publish-btn');
+  if (!input) return;
+  const maxDur = state.settings?.maxVideoDuration || 60;
+  input.onchange = () => {
+    const file = input.files[0]; if (!file) return;
+    if (state.uploadFileUrl) URL.revokeObjectURL(state.uploadFileUrl);
+    state.uploadFile = file; state.uploadFileUrl = URL.createObjectURL(file);
+    preview.innerHTML = `<video src="${state.uploadFileUrl}" controls></video>`;
+    const probe = document.createElement('video'); probe.preload = 'metadata';
+    probe.onloadedmetadata = () => {
+      state.uploadDuration = probe.duration;
+      if (probe.duration > maxDur + 0.5) { durInfo.innerHTML = `<span style="color:var(--pink)">❌ ${probe.duration.toFixed(1)}с — больше ${maxDur}с</span>`; publishBtn.disabled = true; }
+      else { durInfo.innerHTML = `<span style="color:var(--cyan)">✅ ${probe.duration.toFixed(1)}с</span>`; publishBtn.disabled = false; }
+    };
+    probe.onerror = () => { durInfo.innerHTML = '<span style="color:var(--pink)">❌ Ошибка</span>'; publishBtn.disabled = true; };
+    probe.src = state.uploadFileUrl;
+  };
+  publishBtn.onclick = async () => {
+    const user = currentUser();
+    const caption = $('#caption').value.trim();
+    if (!state.uploadFile || state.uploadDuration > maxDur + 0.5) return;
+    publishBtn.disabled = true; publishBtn.textContent = 'Загрузка...';
+    const prog = $('#prog'); prog.style.display = 'block';
+    try {
+      const vid = db.collection('videos').doc().id;
+      const ext = state.uploadFile.name.split('.').pop() || 'mp4';
+      const ref = storage.ref(`videos/${user.id}/${vid}.${ext}`);
+      const task = ref.put(state.uploadFile);
+      task.on('state_changed', s => { prog.firstElementChild.style.width = (s.bytesTransferred / s.totalBytes * 100) + '%'; });
+      await task;
+      const url = await ref.getDownloadURL();
+      const hashtags = (caption.match(/#[\wа-яё]+/gi) || []).map(h => h.slice(1).toLowerCase());
+      await db.collection('videos').doc(vid).set({
+        authorId: user.id, authorUsername: user.username, videoUrl: url, caption, hashtags,
+        soundName: 'Оригинальный звук — @' + user.username,
+        likesCount: 0, commentsCount: 0, viewsCount: 0, sharesCount: 0, bookmarksCount: 0,
+        durationMs: Math.round(state.uploadDuration*1000), hidden: false, deleted: false, featured: false, createdAt: Date.now()
+      });
+      if (state.uploadFileUrl) URL.revokeObjectURL(state.uploadFileUrl);
+      state.uploadFile = null; state.uploadFileUrl = null; state.uploadDuration = 0;
+      toast('Опубликовано!'); state.view = 'feed'; render();
+    } catch (e) { toast('Ошибка: ' + e.message); publishBtn.disabled = false; publishBtn.textContent = 'Опубликовать'; prog.style.display = 'none'; }
+  };
+}
+
+/* ============ INBOX ============ */
+function renderInbox() {
+  const all = state.notifications;
+  let filtered;
+  if (state.inboxTab === 'all') filtered = all;
+  else if (state.inboxTab === 'comment') filtered = all.filter(n => n.type === 'comment' || n.type === 'reply');
+  else filtered = all.filter(n => n.type === state.inboxTab);
+  const iconOf = t => ({ like:'❤️', comment:'💬', reply:'↩️', follow:'👤', system:'📢', admin:'🛡' }[t] || '📩');
+  return `<div class="inbox">
+    <div class="tabs">
+      ${[['all','Все'],['like','❤️ Лайки'],['comment','💬 Комм.'],['follow','👤 Подписки']].map(([v,l]) =>
+        `<button class="${state.inboxTab===v?'on':''}" data-inbox-tab="${v}">${l}</button>`).join('')}
+    </div>
+    <div class="list">
+      ${filtered.length===0 ? '<div class="empty" style="height:auto"><div class="big">📭</div><div>Пусто</div></div>' :
+        filtered.map(n => `<div class="item ${n.read?'':'unread'}" data-notif-video="${n.videoId||''}" data-notif-from="${n.fromUid||''}">
+          <div class="avatar">${iconOf(n.type)}</div>
+          <div class="body"><div class="title">@${esc(n.fromUsername || 'система')}</div>
+          <div class="text">${esc(n.text)}</div>
+          <div class="time">${timeAgo(n.createdAt)}</div></div></div>`).join('')}
+    </div>
+  </div>`;
+}
+function bindInbox() {
+  $$('[data-inbox-tab]').forEach(b => b.onclick = () => { state.inboxTab = b.dataset.inboxTab; render(); });
+  const batch = db.batch(); let has = false;
+  state.notifications.forEach(n => { if (!n.read) { batch.update(db.collection('users').doc(state.currentUserId).collection('notifications').doc(n.id), { read: true }); has = true; } });
+  if (has) batch.commit().catch(() => {});
+  $$('[data-notif-video]').forEach(el => el.onclick = () => {
+    const vid = el.dataset.notifVideo;
+    if (vid && videoById(vid)) { state.view = 'feed'; render(); setTimeout(() => { document.querySelector(`.video-card[data-vid="${vid}"]`)?.scrollIntoView({behavior:'smooth'}); }, 100); }
+    else if (el.dataset.notifFrom) { state.viewingUserId = el.dataset.notifFrom; state.view = 'profile'; render(); }
+  });
+}
+
+/* ============ PROFILE ============ */
+function renderProfile() {
+  const me = currentUser();
+  const user = state.viewingUserId ? userById(state.viewingUserId) : me;
+  if (!user) return '';
+  const isMe = user.id === me.id, following = isFollowing(me.id, user.id);
+  const videos = state.videos.filter(v => v.authorId===user.id && !v.deleted).sort((a,b) => (b.featured?1:0) - (a.featured?1:0) || b.createdAt - a.createdAt);
+  const hasCustomName = user.displayName && user.displayName !== user.username;
+  return `<div class="profile">
+    <div class="head">
+      <div class="avatar">${user.avatarUrl ? `<img src="${esc(user.avatarUrl)}">` : esc(user.username[0].toUpperCase())}</div>
+      <div class="name">${esc(displayOf(user))} ${user.verified?'<span class="badge">✓</span>':''}</div>
+      ${hasCustomName ? `<div class="uname">@${esc(user.username)}</div>` : ''}
+      ${user.bio ? `<div class="bio">${esc(user.bio)}</div>` : ''}
+      <div class="stats">
+        <div class="stat"><div class="num">${fmt(videos.length)}</div><div class="lbl">Видео</div></div>
+        <div class="stat"><div class="num">${fmt(user.followers)}</div><div class="lbl">Подписчики</div></div>
+        <div class="stat"><div class="num">${fmt(user.following)}</div><div class="lbl">Подписки</div></div>
+        <div class="stat"><div class="num">${fmt(user.likes)}</div><div class="lbl">Лайки</div></div>
+      </div>
+      <div class="actions">
+        ${isMe ? `
+          <button class="primary" id="edit-profile-btn">✏️ Редактировать</button>
+          ${me.isAdmin ? `<button class="secondary" onclick="navigate('admin')">🛡 Админ</button>` : ''}
+          <button class="secondary" id="logout-btn">Выйти</button>
+        ` : `
+          <button class="${following?'secondary':'primary'}" id="follow-btn">${following?'Отписаться':'Подписаться'}</button>
+          <button class="danger" id="report-user-btn">⚑ Жалоба</button>
+        `}
+      </div>
+    </div>
+    ${videos.length > 0 ? `<div class="grid">${videos.map(v => `<div class="thumb">
+      <video src="${esc(videoSrc(v.id, v.videoUrl))}" data-vid="${v.id}" preload="metadata" muted playsinline></video>
+      <div class="views">▶ ${fmt(v.viewsCount)}</div>
+      ${v.featured?'<div class="featured-star">⭐</div>':''}
+    </div>`).join('')}</div>`
+    : `<div class="empty" style="height:auto;padding:40px 0"><div class="big">📭</div><div>Пока нет видео</div></div>`}
+  </div>`;
+}
+function bindProfile() {
+  const me = currentUser();
+  const user = state.viewingUserId ? userById(state.viewingUserId) : me;
+  if (!user) return;
+  $$('.thumb video').forEach(v => {
+    const id = v.dataset.vid;
+    if (videoBlobCache.has(id)) v.src = videoBlobCache.get(id);
+    else { const video = videoById(id); if (video) prefetchVideo(id, video.videoUrl).then(() => { if (videoBlobCache.has(id)) v.src = videoBlobCache.get(id); }); }
+  });
+  $('#logout-btn') && ($('#logout-btn').onclick = async () => { if (confirm('Выйти?')) await auth.signOut(); });
+  $('#follow-btn') && ($('#follow-btn').onclick = () => toggleFollow(user.id, $('#follow-btn')));
+  $('#report-user-btn') && ($('#report-user-btn').onclick = () => openReport('user', user.id));
+  $('#edit-profile-btn') && ($('#edit-profile-btn').onclick = () => openEditProfile());
+}
+
+function openEditProfile() {
+  const user = currentUser();
+  const modal = document.createElement('div'); modal.className = 'modal-bg center';
+  modal.innerHTML = `<div class="modal" onclick="event.stopPropagation()">
+    <div class="head"><h3>Редактировать профиль</h3><button data-close>✕</button></div>
+    <div class="list" style="gap:0">
+      <div class="reason-label">Никнейм (отображается)</div>
+      <input class="inp" id="ep-display" value="${esc(user.displayName || user.username)}" maxlength="30" placeholder="Например: злой макарон">
+      <div class="reason-label">Ссылка на аватар (опционально)</div>
+      <input class="inp" id="ep-avatar" value="${esc(user.avatarUrl || '')}" placeholder="https://...">
+      <div class="reason-label">О себе</div>
+      <textarea id="ep-bio" placeholder="Расскажите о себе..." maxlength="200">${esc(user.bio || '')}</textarea>
+      <button class="btn-primary" id="ep-save">Сохранить</button>
+      <button class="btn-secondary" id="ep-change-pass">🔑 Сменить пароль</button>
+      <button class="btn-secondary" data-close>Отмена</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener('click', e => { if (e.target === modal || e.target.hasAttribute('data-close')) modal.remove(); });
+  $('#ep-save', modal).onclick = async () => {
+    const displayName = $('#ep-display', modal).value.trim();
+    const avatarUrl = $('#ep-avatar', modal).value.trim();
+    const bio = $('#ep-bio', modal).value.trim();
+    if (!displayName) return toast('Введите никнейм');
+    try {
+      await db.collection('users').doc(user.id).update({ displayName, avatarUrl, bio });
+      modal.remove(); toast('Сохранено');
+    } catch (e) { toast('Ошибка: ' + e.message); }
+  };
+  $('#ep-change-pass', modal).onclick = async () => {
+    const newPass = prompt('Новый пароль (мин. 6 символов):');
+    if (!newPass) return;
+    if (newPass.length < 6) return toast('Минимум 6 символов');
+    try {
+      await auth.currentUser.updatePassword(newPass);
+      toast('Пароль изменён');
+    } catch (e) {
+      toast('Требуется повторный вход. Выйдите и войдите заново.');
+    }
+  };
+}
+
+/* ============ SEARCH ============ */
+function renderSearch() {
+  return `<div class="search"><input id="search-input" placeholder="Поиск людей и хэштегов..." autofocus><div id="search-results"></div></div>`;
+}
+function bindSearch() {
+  const input = $('#search-input'), results = $('#search-results');
+  const run = () => {
+    const q = input.value.trim().toLowerCase(); const me = currentUser();
+    const users = q ? state.users.filter(u => u.id !== me.id && !isBlocked(u) &&
+      (u.username.toLowerCase().includes(q) || (u.displayName||'').toLowerCase().includes(q))).slice(0,20) : [];
+    const tags = q ? [...new Set(state.videos.filter(v => !v.deleted && !v.hidden).flatMap(v => v.hashtags||[]).filter(h => h.includes(q)))].slice(0,20) : [];
+    let html = '';
+    if (tags.length) html += `<div class="section"><h3>Хэштеги</h3>${tags.map(h => `<span class="hashtag">#${esc(h)}</span>`).join('')}</div>`;
+    if (users.length) html += `<div class="section"><h3>Пользователи</h3>${users.map(u => `
+      <div class="user-row" data-user="${u.id}"><div class="avatar">${u.avatarUrl ? `<img src="${esc(u.avatarUrl)}">` : esc(u.username[0].toUpperCase())}</div>
+      <div class="info"><div class="name">${esc(displayOf(u))} ${u.verified?'<span style="color:var(--cyan)">✓</span>':''}</div>
+      <div class="sub">@${esc(u.username)} · ${fmt(u.followers)} подписчиков</div></div></div>`).join('')}</div>`;
+    if (!html) html = `<div class="empty"><div class="big">🔎</div><div>${q?'Ничего не найдено':'Введите запрос'}</div></div>`;
+    results.innerHTML = html;
+    $$('.user-row', results).forEach(r => r.onclick = () => { state.viewingUserId = r.dataset.user; state.view = 'profile'; render(); });
+  };
+  input.addEventListener('input', run); run();
+}
+
+/* ============ ADMIN ============ */
+function renderAdmin() {
+  const u = currentUser(); if (!u?.isAdmin) return '<div class="empty"><div class="big">🚫</div><div>Нет доступа</div></div>';
+  const tab = state.adminTab;
+  let content = '';
+  if (tab === 'users') content = renderAdminUsers();
+  else if (tab === 'videos') content = renderAdminVideos();
+  else if (tab === 'reports') content = renderAdminReports();
+  else if (tab === 'logs') content = renderAdminLogs();
+  else if (tab === 'broadcast') content = renderAdminBroadcast();
+  else if (tab === 'settings') content = renderAdminSettings();
+  const openReports = state.reports.filter(r => r.status === 'open').length;
+  return `<div class="admin"><h2>🛡 Админ-панель</h2>${renderAdminStats()}
+    <div class="tabs">
+      ${[['users','👥 Юзеры'],['videos','🎬 Видео'],['reports',`🚨 Жалобы${openReports?' ('+openReports+')':''}`],['logs','📋 Логи'],['broadcast','📢 Рассылка'],['settings','⚙️ Настройки']].map(([v,l]) =>
+        `<button class="${tab===v?'on':''}" data-admin-tab="${v}">${l}</button>`).join('')}
+    </div>
+    ${content}</div>`;
+}
+function renderAdminStats() {
+  const users = state.users.length;
+  const videos = state.videos.filter(v => !v.deleted).length;
+  const blocked = state.users.filter(u => u.blocked || (u.blockedUntil && u.blockedUntil > Date.now())).length;
+  const verified = state.users.filter(u => u.verified).length;
+  const reports = state.reports.filter(r => r.status === 'open').length;
+  const views = state.videos.reduce((s,v) => s + (v.viewsCount||0), 0);
+  return `<div class="stats-grid">
+    <div class="stat-card"><div class="num">${users}</div><div class="lbl">Юзеров</div></div>
+    <div class="stat-card"><div class="num">${videos}</div><div class="lbl">Видео</div></div>
+    <div class="stat-card"><div class="num">${verified}</div><div class="lbl">Галочек</div></div>
+    <div class="stat-card"><div class="num">${blocked}</div><div class="lbl">Заблок.</div></div>
+    <div class="stat-card ${reports?'alert':''}"><div class="num">${reports}</div><div class="lbl">Жалоб</div></div>
+    <div class="stat-card"><div class="num">${fmt(views)}</div><div class="lbl">Просмотров</div></div>
+  </div>`;
+}
+function renderAdminUsers() {
+  const me = currentUser();
+  const q = state.adminUserSearch.toLowerCase();
+  const filtered = q ? state.users.filter(u => u.username.toLowerCase().includes(q) || (u.displayName||'').toLowerCase().includes(q)) : state.users;
+  return `<input class="search-box" id="admin-user-search" placeholder="🔍 Поиск по username или никнейму..." value="${esc(state.adminUserSearch)}">
+    <div class="list">${filtered.slice().sort((a,b) => (b.createdAt||0) - (a.createdAt||0)).map(u => {
+    const isTemp = u.blockedUntil && u.blockedUntil > Date.now();
+    const hasCustomName = u.displayName && u.displayName !== u.username;
+    return `<div class="row"><div class="top"><div class="who">${esc(displayOf(u))} ${hasCustomName?`<span class="uname-sm">@${esc(u.username)}</span>`:''}</div>
+      ${u.verified?'<span class="tag verified">✓</span>':''}
+      ${u.isAdmin?'<span class="tag admin">ADMIN</span>':''}
+      ${u.blocked?'<span class="tag blocked">BLOCK</span>':''}
+      ${isTemp?'<span class="tag temp">TEMP</span>':''}
+      ${u.warnings>0?`<span class="tag warn">⚠ ${u.warnings}</span>`:''}
+      </div>
+      <div style="color:var(--muted);font-size:12px">${u.followers||0} подписчиков · ${u.warnings||0} предупр. · создан ${timeAgo(u.createdAt||0)}</div>
+      <div class="actions">
+        <button data-action="verify" data-uid="${u.id}" class="${u.verified?'active cyan':''}">${u.verified?'Снять ✓':'+ Галочка'}</button>
+        <button data-action="block" data-uid="${u.id}" class="${u.blocked?'active':'danger'}">${u.blocked?'Разблок':'Блок'}</button>
+        <button data-action="temp-ban" data-uid="${u.id}" class="danger" ${u.id===me.id?'disabled':''}>⏱ Врем.</button>
+        <button data-action="admin" data-uid="${u.id}" class="${u.isAdmin?'active gold':'gold'}" ${u.id===me.id?'disabled':''}>${u.isAdmin?'− Админ':'+ Админ'}</button>
+        <button data-action="warn" data-uid="${u.id}">⚠️ Варн</button>
+        <button data-action="warn-history" data-uid="${u.id}">📜 История</button>
+        <button data-action="view-profile" data-uid="${u.id}">👤</button>
+        <button data-action="delete-user" data-uid="${u.id}" class="danger" ${u.id===me.id?'disabled':''}>🗑</button>
+      </div></div>`; }).join('')}</div>`;
+}
+function renderAdminVideos() {
+  if (!state.videos.length) return '<div class="empty" style="height:auto;padding:40px 0"><div class="big">🎬</div><div>Нет видео</div></div>';
+  return `<div class="list">${state.videos.slice().sort((a,b) => b.createdAt - a.createdAt).map(v => `
+    <div class="row"><div class="top"><div class="who">@${esc(v.authorUsername)}</div>
+      ${v.hidden?'<span class="tag blocked">Скрыто</span>':''}
+      ${v.featured?'<span class="tag featured">⭐ Закреплено</span>':''}</div>
+      <div style="color:var(--muted);font-size:13px">${esc((v.caption||'').slice(0,100) || 'без описания')}</div>
+      <div style="color:var(--muted);font-size:12px">❤️ ${fmt(v.likesCount)} · 💬 ${fmt(v.commentsCount)} · ▶ ${fmt(v.viewsCount)} · ${timeAgo(v.createdAt)}</div>
+      <div class="actions">
+        <button data-action="feature-video" data-vid="${v.id}" class="${v.featured?'active gold':''}">${v.featured?'⭐ Убрать':'☆ Закрепить'}</button>
+        <button data-action="toggle-video" data-vid="${v.id}">${v.hidden?'👁 Показать':'🙈 Скрыть'}</button>
+        <button data-action="delete-video" data-vid="${v.id}" class="danger">🗑 Удалить</button>
+      </div></div>`).join('')}</div>`;
+}
+function renderAdminReports() {
+  const filter = state.reportFilter;
+  const list = state.reports.filter(r => filter === 'all' || r.status === filter);
+  return `<div class="sub-tabs">
+    ${[['open','Открытые'],['resolved','Решённые'],['dismissed','Отклонённые'],['all','Все']].map(([v,l]) =>
+      `<button class="${filter===v?'on':''}" data-report-filter="${v}">${l}</button>`).join('')}
+  </div>
+  ${list.length === 0 ? '<div class="empty" style="height:auto;padding:40px 0"><div class="big">🚨</div><div>Нет жалоб</div></div>' :
+    `<div class="list">${list.map(r => {
+      const icon = r.targetType === 'video' ? '🎬' : r.targetType === 'user' ? '👤' : '💬';
+      const reasonLabel = ({spam:'Спам',violence:'Насилие',nudity:'Порнография',copyright:'Авторские',harassment:'Оскорбления',fake:'Фейк',hate:'Ненависть',impersonation:'Выдаёт за другого',other:'Другое'})[r.reason] || r.reason;
+      const reporter = userById(r.reporterId);
+      const owner = userById(r.targetOwner);
+      return `<div class="row"><div class="top">
+        <div class="who">${icon} ${esc(reasonLabel)}</div>
+        <span class="tag ${r.status==='open'?'blocked':r.status==='resolved'?'verified':''}">${r.status}</span>
+      </div>
+      <div style="color:var(--muted);font-size:12px">Цель: <b style="color:#fff">${esc(r.targetPreview || '')}</b></div>
+      ${r.description ? `<div style="color:var(--muted);font-size:12px">Описание: ${esc(r.description)}</div>` : ''}
+      <div style="color:var(--muted);font-size:11px">От @${esc(reporter?.username || r.reporterUsername || '?')} · владелец @${esc(owner?.username || '?')} · ${timeAgo(r.createdAt)}</div>
+      <div class="actions">
+        ${r.status === 'open' ? `
+          <button data-action="view-target" data-rtype="${r.targetType}" data-rid="${r.id}" class="good">👁 Открыть</button>
+          <button data-action="ban-owner" data-rid="${r.id}" class="danger">🚫 Забанить</button>
+          <button data-action="delete-target" data-rid="${r.id}" class="danger">🗑 Удалить ${icon}</button>
+          <button data-action="resolve-report" data-rid="${r.id}" class="good">✓ Решено</button>
+          <button data-action="dismiss-report" data-rid="${r.id}">✕ Отклонить</button>
+        ` : ''}
+      </div></div>`;
+    }).join('')}</div>`}`;
+}
+function renderAdminLogs() {
+  if (!state.adminLogs.length) return '<div class="empty" style="height:auto;padding:40px 0"><div class="big">📋</div><div>Пусто</div></div>';
+  return `<div class="list">${state.adminLogs.map(l => `<div class="log"><b>${esc(l.action)}</b> → ${esc((l.targetId||'').slice(0,12))} ${l.details?'· '+esc(l.details):''}<br>
+    <span style="color:#555;font-size:11px">${timeAgo(l.createdAt)}</span></div>`).join('')}</div>`;
+}
+function renderAdminBroadcast() {
+  return `<div class="broadcast">
+    <input id="bc-title" placeholder="Заголовок (опционально)" maxlength="60">
+    <input id="bc-text" placeholder="Текст уведомления" maxlength="200">
+    <button id="bc-send">📢 Отправить всем</button></div>`;
+}
+function renderAdminSettings() {
+  const s = state.settings || {};
+  return `<div class="settings">
+    <div class="setting">
+      <div><div class="label">Загрузка видео</div><div class="desc">Разрешить пользователям публиковать</div></div>
+      <div class="toggle ${s.uploadsEnabled !== false ? 'on':''}" data-setting="uploadsEnabled"></div>
+    </div>
+    <div class="setting">
+      <div><div class="label">Режим обслуживания</div><div class="desc">Пользователи увидят заглушку</div></div>
+      <div class="toggle ${s.maintenanceMode ? 'on':''}" data-setting="maintenanceMode"></div>
+    </div>
+    <div class="setting" style="flex-direction:column;align-items:stretch">
+      <div class="label">Текст заглушки</div>
+      <input type="text" id="setting-maint-msg" value="${esc(s.maintenanceMessage||'')}" placeholder="Скоро вернёмся" style="width:100%;margin-top:8px">
+      <button id="save-maint-msg" style="margin-top:8px;padding:8px;background:var(--pink);color:#fff;border-radius:6px;font-weight:600">Сохранить</button>
+    </div>
+    <div class="setting" style="flex-direction:column;align-items:stretch">
+      <div class="label">Макс. длительность видео (сек)</div>
+      <input type="text" id="setting-max-dur" value="${s.maxVideoDuration||60}" placeholder="60" style="width:100%;margin-top:8px">
+      <button id="save-max-dur" style="margin-top:8px;padding:8px;background:var(--pink);color:#fff;border-radius:6px;font-weight:600">Сохранить</button>
+    </div>
+  </div>`;
+}
+function bindAdmin() {
+  const me = currentUser(); if (!me?.isAdmin) return;
+  $$('[data-admin-tab]').forEach(b => b.onclick = () => { state.adminTab = b.dataset.adminTab; render(); });
+  $$('[data-report-filter]').forEach(b => b.onclick = () => { state.reportFilter = b.dataset.reportFilter; render(); });
+  const searchBox = $('#admin-user-search');
+  if (searchBox) { searchBox.oninput = () => { state.adminUserSearch = searchBox.value; const val = searchBox.value; render(); setTimeout(() => { const s = $('#admin-user-search'); if (s) { s.value = val; s.focus(); s.selectionStart = s.selectionEnd = val.length; } }, 0); }; }
+
+  $$('.admin [data-action]').forEach(btn => {
+    btn.onclick = async () => {
+      const a = btn.dataset.action, u = btn.dataset.uid, v = btn.dataset.vid, r = btn.dataset.rid;
+      const target = u ? userById(u) : null;
+      if (a === 'verify') { await db.collection('users').doc(u).update({ verified: !target.verified }); await adminLog(target.verified?'UNVERIFY':'VERIFY', u); addNotification(u,'system',me.id,'', target.verified?'С вас снята галочка':'Вам выдана галочка ✓'); }
+      else if (a === 'block') {
+        if (target.blocked) { await db.collection('users').doc(u).update({ blocked: false, blockedUntil: null, banReason: '' }); adminLog('UNBLOCK', u); addNotification(u,'system',me.id,'','Аккаунт разблокирован'); }
+        else { const reason = prompt('Причина:', 'Нарушение правил') || 'Нарушение правил'; await db.collection('users').doc(u).update({ blocked: true, blockedUntil: null, banReason: reason }); adminLog('BLOCK', u, reason); }
+      }
+      else if (a === 'temp-ban') {
+        const duration = prompt('Временный бан:\n60 = 1 час\n1440 = 1 день\n10080 = 7 дней', '1440');
+        if (!duration) return; const minutes = parseInt(duration);
+        if (!minutes || minutes < 1) return toast('Неверное число');
+        const until = Date.now() + minutes * 60000;
+        const reason = prompt('Причина:', 'Временная блокировка') || 'Временная блокировка';
+        await db.collection('users').doc(u).update({ blocked: false, blockedUntil: until, banReason: reason });
+        adminLog('TEMP_BAN', u, `${minutes} мин: ${reason}`);
+        addNotification(u,'admin',me.id,'',`Временная блокировка до ${new Date(until).toLocaleString('ru-RU')}`);
+        toast(`Забанен на ${minutes} минут`);
+      }
+      else if (a === 'admin') { if (u === me.id) return; await db.collection('users').doc(u).update({ isAdmin: !target.isAdmin }); adminLog(target.isAdmin?'REVOKE_ADMIN':'MAKE_ADMIN', u); }
+      else if (a === 'warn') {
+        const text = prompt('Текст предупреждения:', 'Соблюдайте правила') || ''; if (!text) return;
+        await db.collection('users').doc(u).collection('warnings').add({ text, adminId: me.id, createdAt: Date.now() });
+        await db.collection('users').doc(u).update({ warnings: inc(1) });
+        adminLog('WARN', u, text);
+        addNotification(u,'admin',me.id,'','Предупреждение: '+text);
+      }
+      else if (a === 'warn-history') {
+        const warns = await db.collection('users').doc(u).collection('warnings').orderBy('createdAt','desc').get();
+        const modal = document.createElement('div'); modal.className = 'modal-bg center';
+        modal.innerHTML = `<div class="modal" onclick="event.stopPropagation()">
+          <div class="head"><h3>История @${esc(target.username)}</h3><button data-close>✕</button></div>
+          <div class="list">${warns.empty ? '<div style="text-align:center;color:var(--muted);padding:20px">Нет предупреждений</div>' :
+            warns.docs.map(d => { const w = d.data(); return `<div style="padding:10px;background:var(--surface2);border-radius:6px">
+              <div>${esc(w.text)}</div><div style="color:var(--muted);font-size:11px;margin-top:4px">${timeAgo(w.createdAt)}</div></div>`; }).join('')}</div>
+        </div>`;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', e => { if (e.target === modal || e.target.hasAttribute('data-close')) modal.remove(); });
+      }
+      else if (a === 'view-profile') { state.viewingUserId = u; state.view = 'profile'; render(); }
+      else if (a === 'delete-user') {
+        if (u === me.id || !confirm(`Удалить @${target.username} и все его видео?`)) return;
+        const vids = await db.collection('videos').where('authorId','==',u).get();
+        for (const d of vids.docs) { try { await storage.refFromURL(d.data().videoUrl).delete(); } catch {} await d.ref.delete(); }
+        await db.collection('users').doc(u).delete(); adminLog('DELETE_USER', u);
+        toast('Firestore-документ удалён. Firebase Auth-аккаунт удалите в консоли.');
+      }
+      else if (a === 'feature-video') { const vv = videoById(v); await db.collection('videos').doc(v).update({ featured: !vv.featured }); adminLog(vv.featured?'UNFEATURE':'FEATURE', v); }
+      else if (a === 'toggle-video') { const vv = videoById(v); await db.collection('videos').doc(v).update({ hidden: !vv.hidden }); adminLog(vv.hidden?'SHOW_VIDEO':'HIDE_VIDEO', v); }
+      else if (a === 'delete-video') { if (!confirm('Удалить видео?')) return; const vv = videoById(v);
+        try { await storage.refFromURL(vv.videoUrl).delete(); } catch {}
+        await db.collection('videos').doc(v).delete(); adminLog('DELETE_VIDEO', v); }
+      else if (a === 'view-target') {
+        const rtype = btn.dataset.rtype; const report = state.reports.find(x => x.id === r);
+        if (rtype === 'video' && videoById(report.targetId)) { state.view = 'feed'; render(); setTimeout(() => { document.querySelector(`.video-card[data-vid="${report.targetId}"]`)?.scrollIntoView({behavior:'smooth'}); }, 100); }
+        else if (rtype === 'user') { state.viewingUserId = report.targetId; state.view = 'profile'; render(); }
+        else if (rtype === 'comment') { const c = await db.collection('comments').doc(report.targetId).get(); if (c.exists) toast('Комментарий: ' + c.data().text); }
+      }
+      else if (a === 'ban-owner') {
+        const report = state.reports.find(x => x.id === r); if (!report) return;
+        const owner = userById(report.targetOwner); if (!owner) return toast('Владелец не найден');
+        if (!confirm(`Забанить @${owner.username}?`)) return;
+        await db.collection('users').doc(report.targetOwner).update({ blocked: true, banReason: 'По жалобе: ' + report.reason });
+        await db.collection('reports').doc(r).update({ status: 'resolved' });
+        adminLog('BLOCK_BY_REPORT', report.targetOwner, report.reason);
+      }
+      else if (a === 'delete-target') {
+        const report = state.reports.find(x => x.id === r); if (!report) return;
+        if (report.targetType === 'video') { const vv = videoById(report.targetId); if (vv) { try { await storage.refFromURL(vv.videoUrl).delete(); } catch {} await db.collection('videos').doc(report.targetId).delete(); } }
+        else if (report.targetType === 'comment') { await db.collection('comments').doc(report.targetId).delete().catch(()=>{}); }
+        await db.collection('reports').doc(r).update({ status: 'resolved' });
+        adminLog('DELETE_BY_REPORT', report.targetId);
+      }
+      else if (a === 'resolve-report') { await db.collection('reports').doc(r).update({ status: 'resolved' }); adminLog('RESOLVE_REPORT', r); }
+      else if (a === 'dismiss-report') { await db.collection('reports').doc(r).update({ status: 'dismissed' }); adminLog('DISMISS_REPORT', r); }
+    };
+  });
+
+  const bc = $('#bc-send');
+  if (bc) bc.onclick = async () => {
+    const title = $('#bc-title').value.trim(), text = $('#bc-text').value.trim();
+    if (!text) return;
+    const batch = db.batch();
+    state.users.forEach(u => { if (u.id !== me.id) {
+      const ref = db.collection('users').doc(u.id).collection('notifications').doc();
+      batch.set(ref, { type:'system', fromUid: me.id, fromUsername: me.username, videoId:'', text: (title?title+': ':'')+text, read:false, createdAt: Date.now() });
+    }});
+    await batch.commit(); adminLog('BROADCAST', 'all', text);
+    toast('Рассылка отправлена'); $('#bc-title').value = ''; $('#bc-text').value = '';
+  };
+
+  $$('[data-setting]').forEach(el => el.onclick = async () => {
+    const key = el.dataset.setting;
+    const cur = state.settings?.[key];
+    await db.collection('settings').doc('general').set({ [key]: !cur }, { merge: true });
+    adminLog('SETTING_' + key, 'general', String(!cur));
+  });
+  $('#save-maint-msg') && ($('#save-maint-msg').onclick = async () => { await db.collection('settings').doc('general').set({ maintenanceMessage: $('#setting-maint-msg').value }, { merge: true }); toast('Сохранено'); });
+  $('#save-max-dur') && ($('#save-max-dur').onclick = async () => { const n = parseInt($('#setting-max-dur').value); if (!n || n < 5) return toast('Минимум 5 секунд'); await db.collection('settings').doc('general').set({ maxVideoDuration: n }, { merge: true }); toast('Сохранено'); });
+}
+
+function bindViewEvents() {
+  if (state.view === 'upload') bindUpload();
+  else if (state.view === 'inbox') bindInbox();
+  else if (state.view === 'profile') bindProfile();
+  else if (state.view === 'search') bindSearch();
+  else if (state.view === 'admin') bindAdmin();
+}
+
+/* ============ BOOT ============ */
+auth.onAuthStateChanged(async user => {
+  if (user) {
+    state.currentUserId = user.uid; state.loading = true; render();
+    await new Promise(res => { const unsub = db.collection('users').doc(user.uid).onSnapshot(() => { unsub(); res(); }, () => { unsub(); res(); }); });
+    state.loading = false; attachListeners(); render();
+  } else {
+    detachAll();
+    state.currentUserId = null; state.users = []; state.videos = [];
+    state.likes = []; state.follows = []; state.bookmarks = []; state.notifications = [];
+    state.reports = []; state.adminLogs = []; state.settings = null;
+    state.loading = false; state.view = 'feed'; state.viewingUserId = null;
+    render();
+  }
+});
+</script>
+</body>
+</html>
